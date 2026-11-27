@@ -1,3 +1,12 @@
+---
+title: Kaari3
+emoji: 🃏
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+---
+
 # Kaari 3
 
 Real-time multiplayer Kaari 3 card game, built with React, Socket.IO, and an
@@ -49,6 +58,16 @@ This repository includes a [`render.yaml`](render.yaml) Blueprint that deploys t
 > Free Render web services sleep after 15 minutes without traffic (taking about 1 minute to wake on cold start). Free Neon compute suspends after 5 minutes of inactivity (taking a second to wake up on the first query).
 
 Import the Blueprint from this repository in Render. Enter your Neon `DATABASE_URL` in the Render dashboard prompt; after deploy, open `/health` and ensure it reports `"persistentRooms": true` and `"dbReady": true`.
+
+### Hugging Face Spaces deployment (Free, 48h idle timer, no credit card)
+
+1. Create a new Space on [Hugging Face](https://huggingface.co/new-space).
+2. Set **Space SDK** to **Docker** (Blank).
+3. Connect your GitHub repository (`dagliveer-droid/kari3`).
+4. In the Space **Settings -> Variables and Secrets**, add a Secret:
+   - Key: `DATABASE_URL`
+   - Value: Your direct Neon connection string.
+5. Hugging Face will build the Docker container and expose your game at `https://<username>-<space-name>.hf.space`.
 
 ### Separate frontend/backend deployment
 
