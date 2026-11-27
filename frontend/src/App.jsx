@@ -129,6 +129,9 @@ export default function App() {
     const handleRoomState = state => {
       setGameState(state);
       setConnectionTrouble(false);
+      if (state.phase === "waiting") {
+        setMyHand([]);
+      }
       setScreen(prev => {
         if (state.phase === "waiting") return "waiting";
         if (state.phase && prev !== "game") return "game";

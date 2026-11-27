@@ -1,8 +1,11 @@
-export default function GameOverOverlay({ result }) {
+import { socket } from "../../socket";
+import { initAudio, playUiSound } from "../../audio";
+
+export default function GameOverOverlay({ result, roomCode, isHost, hostName, onLeaveRoom }) {
   function playAgain() {
-    localStorage.removeItem("kaari3-session");
-    window.history.replaceState(null, "", "/");
-    window.location.reload();
+    initAudio();
+    playUiSound("start");
+    socket.emit("play_again", { roomCode });
   }
 
   return (
@@ -53,17 +56,46 @@ export default function GameOverOverlay({ result }) {
           ))}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
+          {isHost ? (
+            <button
+              className="soft-button"
+              onClick={playAgain}
+              style={{
+                background: "linear-gradient(135deg, #e6a590, #d88f7a)",
+                color: "white",
+                minWidth: "240px",
+              }}
+            >
+              Play Again (Waiting Room)
+            </button>
+          ) : (
+            <div
+              className="soft-panel"
+              style={{
+                borderRadius: "999px",
+                padding: "0.75rem 1.2rem",
+                background: "rgba(255,252,247,0.85)",
+                color: "var(--muted)",
+                fontSize: "0.9rem",
+              }}
+            >
+              Waiting for {hostName} to start the next waiting room...
+            </div>
+          )}
+
           <button
             className="soft-button"
-            onClick={playAgain}
+            onClick={onLeaveRoom}
             style={{
-              background: "linear-gradient(135deg, #e6a590, #d88f7a)",
-              color: "white",
-              minWidth: "200px",
+              padding: "0.55rem 1.2rem",
+              background: "rgba(216,139,139,0.12)",
+              border: "1px solid rgba(216,139,139,0.2)",
+              color: "#af6666",
+              fontSize: "0.88rem",
             }}
           >
-            Play Again
+            Leave Room
           </button>
         </div>
       </div>

@@ -222,7 +222,15 @@ export default function Game({ roomCode, myId, myName, state, myHand, onLeaveRoo
         {showPartner && state.highestBidder === myId && (
           <PartnerOverlay roomCode={roomCode} partnerCount={partnerInfo.count} maxDecks={partnerInfo.decks} />
         )}
-        {state.gameOver && state.gameResult && <GameOverOverlay result={state.gameResult} />}
+        {state.gameOver && state.gameResult && (
+          <GameOverOverlay
+            result={state.gameResult}
+            roomCode={roomCode}
+            isHost={Boolean(myId && state.hostId === myId)}
+            hostName={state.players?.find(player => player.id === state.hostId)?.name || "Host"}
+            onLeaveRoom={onLeaveRoom}
+          />
+        )}
 
         <div
           className="soft-panel paper-grain"

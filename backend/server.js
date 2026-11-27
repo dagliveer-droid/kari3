@@ -275,8 +275,8 @@ function getSocketForPlayer(room, playerId) {
 }
 
 function ensureActiveHost(room) {
-  if (!room || room.phase !== "waiting") return;
-  if (!room.hostId || room.disconnected.has(room.hostId)) {
+  if (!room) return;
+  if (!room.hostId || !room.players.includes(room.hostId) || room.disconnected.has(room.hostId)) {
     const activePlayer = room.players.find(id => !room.disconnected.has(id));
     if (activePlayer) {
       room.hostId = activePlayer;
@@ -1048,6 +1048,72 @@ io.on("connection", socket => {
     });
   }));
 
+  socket.on("play_again", safe(async ({ roomCode }) => {
+    if (typeof roomCode !== "string") return;
+    return withRoomLock(roomCode, async () => {
+      let room;
+      try {
+        room = await getRoom(roomCode);
+      } catch (err) {
+        return sendError(socket, "Server is temporarily unavailable. Please try again.");
+      }
+      const session = getSession(socket.id);
+      if (!room || !session || session.roomCode !== roomCode) return;
+      if (room.phase !== "gameover") return;
+      if (room.hostId !== session.playerId) return sendError(socket, "Only host can return the table to the waiting room");
+
+      if (room.viewingTimer) {
+        clearInterval(room.viewingTimer);
+        room.viewingTimer = null;
+      }
+
+      room.hands = {};
+      room.phase = "waiting";
+      room.currentBidder = null;
+      room.highestBid = 0;
+      room.highestBidder = null;
+      room.trump = null;
+      room.partnerCardTracker = {};
+      room.revealedPartnerCards = {};
+      room.trick = [];
+      room.leadSuit = null;
+      room.leaderIndex = 0;
+      room.scores = {};
+      room.teamScores = { bidTeam: 0, oppTeam: 0 };
+      room.bidTeam = [];
+      room.revealedPartners = [];
+      room.gameOver = false;
+      room.gameResult = null;
+      room.finishedAt = null;
+      room.config = null;
+      room.passedPlayers = new Set();
+      room.paused = false;
+      room.pauseReason = null;
+      room.viewingCountdown = 15;
+
+      Object.keys(room.disconnectTimers || {}).forEach(pid => {
+        clearDisconnectTimer(room, pid);
+      });
+
+      const disconnectedList = Array.from(room.disconnected);
+      for (const pid of disconnectedList) {
+        await removeWaitingPlayer(roomCode, pid);
+      }
+
+      if (!rooms[roomCode]) return;
+
+      room.players.forEach(pid => {
+        const playerSocket = getSocketForPlayer(room, pid);
+        if (playerSocket) {
+          playerSocket.emit("your_hand", []);
+        }
+      });
+
+      broadcastRoomState(roomCode);
+      persistRoom(roomCode);
+    });
+  }));
+
   socket.on("kick_player", safe(async ({ roomCode, targetPlayerId }) => {
     if (typeof roomCode !== "string") return;
     if (typeof targetPlayerId !== "string") return sendError(socket, "Target player not found");
@@ -1095,7 +1161,7 @@ io.on("connection", socket => {
 
     socket.leave(roomCode);
 
-    if (room.phase === "waiting") {
+    if (room.phase === "waiting" || room.phase === "gameover") {
       await removeWaitingPlayer(roomCode, playerId);
     } else {
       if (room.sockets[playerId] === socket.id) {
